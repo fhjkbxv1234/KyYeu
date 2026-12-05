@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Thiệp Mời Kỷ Yếu | Nguyễn Hoàng Vũ - 12A10 THPT Yên Thế</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Dancing+Script:wght@600;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* RESET & CÀI ĐẶT CƠ BẢN */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #fdf8f4 0%, #f9ebe4 50%, #f4dfd6 100%);
+      color: #4a3f38;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* KHÓA CỨNG KÍCH THƯỚC MỌI ICON SVG */
+    svg {
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    /* CANVAS HIỆU ỨNG HOA RƠI & CHẠM MÀN HÌNH */
+    #petalCanvas, #touchCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+    }
+    #petalCanvas { z-index: 5; }
+    #touchCanvas { z-index: 9999; }
+
+    /* MÀN HÌNH MỞ ĐẦU (PHONG BÌ MỞ THIỆP) */
+    #introScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, #fffaf6 0%, #f5e2d8 100%);
+      transition: opacity 0.8s ease, visibility 0.8s ease, transform 0.8s ease;
+    }
+
+    #introScreen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(1.06);
+      pointer-events: none;
+    }
+
+    .envelope-box {
+      width: 100%;
+      max-width: 390px;
+      background: #fffdfb;
+      border-radius: 22px;
+      border: 1.5px solid #e6ccb8;
+      box-shadow: 0 20px 50px rgba(135, 92, 65, 0.16);
+      padding: 36px 24px 32px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 105px;
+      background: linear-gradient(180deg, #f6e5da 0%, #fdf6f1 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      border-bottom: 1px solid #ead4c4;
+      z-index: 1;
+    }
+
+    .envelope-content {
+      position: relative;
+      z-index: 2;
+    }
+
+    .intro-sub {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      color: #a67c5b;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .intro-title {
+      font-family: 'Dancing Script', Georgia, cursive;
+      font-size: 38px;
+      color: #6b442a;
+      margin-bottom: 24px;
+      line-height: 1.2;
+    }
+
+    .open-btn {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 116px;
+      height: 116px;
+      border-radius: 50%;
+      border: 2px solid #f7e6d4;
+      background: linear-gradient(135deg, #c69763 0%, #9e6f3f 100%);
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(158, 111, 63, 0.38);
+      animation: pulseGlow 2.2s infinite ease-in-out;
+      transition: transform 0.2s ease;
+    }
+
+    .open-btn:active {
+      transform: scale(0.94);
+    }
+
+    .open-btn span {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .intro-hint {
+      margin-top: 22px;
+      font-size: 13px;
+      color: #8c7362;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 10px 26px rgba(158, 111, 63, 0.35), 0 0 0 0 rgba(198, 151, 99, 0.45);
+      }
+      50% {
+        transform: scale(1.05);
+        box-shadow: 0 14px 32px rgba(158, 111, 63, 0.45), 0 0 0 12px rgba(198, 151, 99, 0);
+      }
+    }
+
+    /* NÚT ĐIỀU KHIỂN NHẠC GÓC TRÊN */
+    .music-control {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 253, 251, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid #e3c8b4;
+      border-radius: 999px;
+      padding: 7px 14px 7px 8px;
+      box-shadow: 0 4px 16px rgba(90, 60, 40, 0.12);
+      cursor: pointer;
+      color: #7c5438;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .music-control.visible {
+      display: inline-flex;
+    }
+
+    .music-disc {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #c69763, #8f6236);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .music-disc.playing {
+      animation: spinSlow 5s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* GIAO DIỆN THIỆP MỜI CHÍNH */
+    #mainCardWrapper {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 64px 16px 48px;
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+
+    #mainCardWrapper.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .invitation-card {
+      background: rgba(255, 253, 250, 0.96);
+      border-radius: 24px;
+      border: 1.5px solid #e5cbb8;
+      box-shadow: 0 22px 60px rgba(112, 74, 48, 0.14);
+      padding: 36px 24px;
+      position: relative;
+      text-align: center;
+    }
+
+    /* VIỀN CHỈ VÀNG BÊN TRONG THIỆP */
+    .invitation-card::before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border: 1px solid rgba(198, 151, 99, 0.45);
+      border-radius: 16px;
+      pointer-events: none;
+    }
+
+    .card-header-tag {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #a67853;
+      margin-bottom: 10px;
+    }
+
+    .card-main-heading {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: #5e3c24;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 14px auto 20px;
+      color: #c69763;
+    }
+
+    .divider-line {
+      height: 1px;
+      width: 56px;
+      background: linear-gradient(90deg, transparent, #c69763, transparent);
+    }
+
+    .invite-lead {
+      font-size: 14.5px;
+      color: #69574c;
+      margin-bottom: 16px;
+      padding: 0 8px;
+    }
+
+    .student-name {
+      font-family: 'Dancing Script', Georgia, cursive;
+      font-size: 44px;
+      font-weight: 700;
+      color: #9c6635;
+      line-height: 1.2;
+      margin: 6px 0 10px;
+      text-shadow: 0 2px 10px rgba(198, 151, 99, 0.18);
+    }
+
+    .student-class {
+      display: inline-block;
+      background: #f8ede4;
+      border: 1px solid #e6cdb9;
+      color: #7a5236;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 6px 18px;
+      border-radius: 999px;
+      margin-bottom: 24px;
+    }
+
+    /* KHUNG THỜI GIAN & ĐỊA ĐIỂM */
+    .info-box {
+      background: #fdf7f2;
+      border: 1px solid #ecd6c6;
+      border-radius: 16px;
+      padding: 20px 16px;
+      margin-bottom: 22px;
+      text-align: left;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .info-row + .info-row {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px dashed #e5ccb9;
+    }
+
+    .info-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #f3e0d1;
+      color: #9e6b3b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .info-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #9e7e68;
+      font-weight: 600;
+    }
+
+    .info-value {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #4a3525;
+      margin-top: 2px;
+    }
+
+    /* ĐẾM NGƯỢC THỜI GIAN */
+    .countdown-wrap {
+      margin-bottom: 24px;
+    }
+
+    .countdown-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #9e7b62;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .cd-item {
+      background: #fff;
+      border: 1px solid #ead4c3;
+      border-radius: 12px;
+      padding: 10px 4px;
+      box-shadow: 0 4px 12px rgba(130, 88, 58, 0.06);
+    }
+
+    .cd-num {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: #9c6635;
+      line-height: 1.1;
+    }
+
+    .cd-unit {
+      font-size: 10.5px;
+      color: #8c7260;
+      margin-top: 2px;
+    }
+
+    /* LỜI NHẮN KẾT THIỆP */
+    .closing-message {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 18px;
+      color: #5c4638;
+      line-height: 1.55;
+      margin-bottom: 24px;
+      padding: 0 6px;
+    }
+
+    /* NÚT HÀNH ĐỘNG */
+    .action-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px 20px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #c69763 0%, #9b6a3a 100%);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(155, 106, 58, 0.28);
+      transition: transform 0.15s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 11px 18px;
+      border: 1px solid #dfc3ae;
+      border-radius: 12px;
+      background: #fffaf6;
+      color: #7d5438;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .footer-note {
+      margin-top: 20px;
+      font-size: 11.5px;
+      color: #9e8472;
+    }
+
+    /* HỘP THOẠI (MODAL) XÁC NHẬN THAM DỰ - ẨN MẶC ĐỊNH */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(54, 38, 26, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 380px;
+      background: #fffdfb;
+      border-radius: 20px;
+      border: 1.5px solid #e5cbb8;
+      padding: 26px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+      position: relative;
+      text-align: left;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: #f4e6dc;
+      color: #7a5438;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: #5e3c24;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #6e5341;
+      margin-bottom: 6px;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #dfc4b0;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      color: #4a3525;
+      background: #fff;
+      outline: none;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      border-color: #b58352;
+    }
+
+    .rsvp-success {
+      display: none;
+      text-align: center;
+      padding: 12px 0;
+    }
+
+    .rsvp-success.show {
+      display: block;
+    }
+
+    .success-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #eaf7ee;
+      color: #2e854b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Thẻ Audio phát nhạc từ file audio.mp3 (lặp lại tự động) -->
+  <audio id="bgMusic" src="audio.mp3" preload="auto" loop></audio>
+
+  <!-- Canvas Cánh Hoa Rơi & Hiệu Ứng Chạm Màn Hình -->
+  <canvas id="petalCanvas"></canvas>
+  <canvas id="touchCanvas"></canvas>
+
+  <!-- Nút Bật/Tắt Nhạc -->
+  <button id="musicToggle" class="music-control" type="button" aria-label="Bật tắt nhạc">
+    <span id="musicDisc" class="music-disc playing">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18V5l12-2v13"></path>
+        <circle cx="6" cy="18" r="3"></circle>
+        <circle cx="18" cy="16" r="3"></circle>
+      </svg>
+    </span>
+    <span id="musicStatusText">Đang phát</span>
+  </button>
+
+  <!-- Màn Hình Mở Đầu: Nút "Mở Thiệp" -->
+  <div id="introScreen">
+    <div class="envelope-box">
+      <div class="envelope-flap"></div>
+      <div class="envelope-content">
+        <div class="intro-sub">Kỷ Yếu Thanh Xuân • 2026</div>
+        <h1 class="intro-title">Thiệp Mời Đặc Biệt</h1>
+        <button id="openCardBtn" class="open-btn" type="button">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+          </svg>
+          <span>Mở Thiệp</span>
+        </button>
+        <p class="intro-hint">Chạm vào nút trên để mở thiệp & phát nhạc</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nội Dung Thiệp Mời Chính -->
+  <main id="mainCardWrapper">
+    <article class="invitation-card">
+      <div class="card-header-tag">Graduation Yearbook 2026</div>
+      <h2 class="card-main-heading">LỜI MỜI CHỤP KỶ YẾU</h2>
+
+      <div class="divider">
+        <span class="divider-line"></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#c69763">
+          <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+        </svg>
+        <span class="divider-line"></span>
+      </div>
+
+      <p class="invite-lead">Trân trọng kính mời bạn đến tham dự Lễ Kỷ yếu của tôi</p>
+
+      <div class="student-name">Nguyễn Hoàng Vũ</div>
+      <div class="student-class">Lớp 12A10 • Trường THPT Yên Thế</div>
+
+      <!-- Khung Thông Tin Thời Gian & Địa Điểm -->
+      <div class="info-box">
+        <div class="info-row">
+          <div class="info-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </div>
+          <div>
+            <div class="info-label">Thời gian</div>
+            <div class="info-value">09H45 | Chủ nhật, ngày 13/12/2026</div>
+          </div>
+        </div>
+
+        <div class="info-row">
+          <div class="info-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+          </div>
+          <div>
+            <div class="info-label">Địa điểm</div>
+            <div class="info-value">Trường THPT Yên Thế</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Đồng Hồ Đếm Ngược -->
+      <div class="countdown-wrap">
+        <div class="countdown-title">Đếm ngược đến ngày kỷ yếu</div>
+        <div class="countdown-grid">
+          <div class="cd-item">
+            <div id="cdDays" class="cd-num">00</div>
+            <div class="cd-unit">Ngày</div>
+          </div>
+          <div class="cd-item">
+            <div id="cdHours" class="cd-num">00</div>
+            <div class="cd-unit">Giờ</div>
+          </div>
+          <div class="cd-item">
+            <div id="cdMins" class="cd-num">00</div>
+            <div class="cd-unit">Phút</div>
+          </div>
+          <div class="cd-item">
+            <div id="cdSecs" class="cd-num">00</div>
+            <div class="cd-unit">Giây</div>
+          </div>
+        </div>
+      </div>
+
+      <p class="closing-message">
+        “Được gặp bạn trong ngày đặc biệt này sẽ là niềm vui lớn đối với mình. Hẹn gặp bạn tại buổi lễ nhé!”
+      </p>
+
+      <div class="action-buttons">
+        <button id="openRsvpBtn" class="btn-primary" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+          </svg>
+          <span>Gửi Lời Chúc & Xác Nhận Tham Dự</span>
+        </button>
+
+        <button id="saveCalendarBtn" class="btn-secondary" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span>Lưu Lịch Hẹn (13/12/2026)</span>
+        </button>
+      </div>
+
+      <div class="footer-note">Thanh Xuân 12A10 • Trường THPT Yên Thế</div>
+    </article>
+  </main>
+
+  <!-- Modal Gửi Lời Chúc (Ẩn cho đến khi bấm nút) -->
+  <div id="rsvpModal" class="modal-overlay">
+    <div class="modal-box">
+      <button id="closeRsvpBtn" class="modal-close" type="button" aria-label="Đóng">&times;</button>
+
+      <div id="rsvpFormContainer">
+        <h3 class="modal-title">Gửi Tới Hoàng Vũ</h3>
+        <form id="rsvpForm">
+          <div class="form-group">
+            <label for="guestName">Tên của bạn</label>
+            <input type="text" id="guestName" placeholder="Nhập tên của bạn..." required />
+          </div>
+          <div class="form-group">
+            <label for="guestWish">Lời chúc kỷ yếu</label>
+            <textarea id="guestWish" rows="3" placeholder="Chúc Vũ có bộ ảnh kỷ yếu thật rực rỡ nhé!..."></textarea>
+          </div>
+          <button type="submit" class="btn-primary">Gửi Xác Nhận</button>
+        </form>
+      </div>
+
+      <div id="rsvpSuccessBox" class="rsvp-success">
+        <div class="success-badge">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <h3 class="modal-title" style="margin-bottom: 8px;">Cảm ơn bạn rất nhiều!</h3>
+        <p style="font-size: 13.5px; color: #6e5747; margin-bottom: 18px;">
+          Hẹn gặp bạn lúc <strong>09H45 ngày 13/12/2026</strong> tại Trường THPT Yên Thế nhé!
+        </p>
+        <button id="doneRsvpBtn" class="btn-secondary" type="button">Đóng lại</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================
+       1. ĐIỀU KHIỂN NHẠC TỪ FILE audio.mp3
+       ========================================================== */
+    const bgMusic = document.getElementById('bgMusic');
+    let isMusicPlaying = false;
+
+    function startMusic() {
+      bgMusic.play().then(() => {
+        isMusicPlaying = true;
+        updateMusicUI();
+      }).catch(err => {
+        console.log("Không thể tự động phát nhạc:", err);
+      });
+    }
+
+    function stopMusic() {
+      bgMusic.pause();
+      isMusicPlaying = false;
+      updateMusicUI();
+    }
+
+    function updateMusicUI() {
+      const disc = document.getElementById('musicDisc');
+      const text = document.getElementById('musicStatusText');
+      if (isMusicPlaying) {
+        disc.classList.add('playing');
+        text.textContent = 'Đang phát';
+      } else {
+        disc.classList.remove('playing');
+        text.textContent = 'Tắt nhạc';
+      }
+    }
+
+    /* ==========================================================
+       2. MỞ THIỆP & ĐIỀU KHIỂN GIAO DIỆN
+       ========================================================== */
+    const openCardBtn = document.getElementById('openCardBtn');
+    const introScreen = document.getElementById('introScreen');
+    const mainCardWrapper = document.getElementById('mainCardWrapper');
+    const musicToggle = document.getElementById('musicToggle');
+
+    openCardBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      startMusic();
+      introScreen.classList.add('hidden');
+      mainCardWrapper.classList.add('visible');
+      musicToggle.classList.add('visible');
+      spawnTouchBurst(window.innerWidth / 2, window.innerHeight / 2, 28);
+    });
+
+    musicToggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (isMusicPlaying) {
+        stopMusic();
+      } else {
+        startMusic();
+      }
+    });
+
+    /* ==========================================================
+       3. HIỆU ỨNG CÁNH HOA RƠI LIÊN TỤC
+       ========================================================== */
+    const petalCanvas = document.getElementById('petalCanvas');
+    const pCtx = petalCanvas.getContext('2d');
+    let petals = [];
+
+    function resizeCanvases() {
+      petalCanvas.width = window.innerWidth;
+      petalCanvas.height = window.innerHeight;
+      touchCanvas.width = window.innerWidth;
+      touchCanvas.height = window.innerHeight;
+    }
+
+    class Petal {
+      constructor(randomY = false) {
+        this.reset(randomY);
+      }
+      reset(randomY = false) {
+        this.x = Math.random() * petalCanvas.width;
+        this.y = randomY ? Math.random() * petalCanvas.height : -20;
+        this.size = 6 + Math.random() * 8;
+        this.speedY = 0.8 + Math.random() * 1.3;
+        this.speedX = -0.5 + Math.random() * 1;
+        this.angle = Math.random() * Math.PI * 2;
+        this.spin = (Math.random() - 0.5) * 0.03;
+        this.swayOffset = Math.random() * 100;
+        const colors = ['rgba(247, 198, 208, 0.78)', 'rgba(252, 222, 226, 0.85)', 'rgba(235, 184, 152, 0.65)'];
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+      }
+      update() {
+        this.y += this.speedY;
+        this.x += this.speedX + Math.sin(this.y * 0.015 + this.swayOffset) * 0.5;
+        this.angle += this.spin;
+        if (this.y > petalCanvas.height + 20) {
+          this.reset(false);
+        }
+      }
+      draw() {
+        pCtx.save();
+        pCtx.translate(this.x, this.y);
+        pCtx.rotate(this.angle);
+        pCtx.fillStyle = this.color;
+        pCtx.beginPath();
+        pCtx.moveTo(0, 0);
+        pCtx.bezierCurveTo(this.size / 2, -this.size / 2, this.size, this.size / 3, 0, this.size);
+        pCtx.bezierCurveTo(-this.size, this.size / 3, -this.size / 2, -this.size / 2, 0, 0);
+        pCtx.fill();
+        pCtx.restore();
+      }
+    }
+
+    /* ==========================================================
+       4. HIỆU ỨNG LẤP LÁNH KHI CHẠM / CLICK MÀN HÌNH
+       ========================================================== */
+    const touchCanvas = document.getElementById('touchCanvas');
+    const tCtx = touchCanvas.getContext('2d');
+    let touchParticles = [];
+
+    class SparkleParticle {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.5 + Math.random() * 3.5;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed - 0.8;
+        this.alpha = 1;
+        this.decay = 0.02 + Math.random() * 0.02;
+        this.size = 3 + Math.random() * 4;
+        this.isHeart = Math.random() > 0.55;
+        const colors = ['#e69d9d', '#d4a36a', '#f5b7c2', '#ffd28e'];
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += 0.04;
+        this.alpha -= this.decay;
+      }
+      draw() {
+        if (this.alpha <= 0) return;
+        tCtx.save();
+        tCtx.globalAlpha = this.alpha;
+        tCtx.fillStyle = this.color;
+        tCtx.translate(this.x, this.y);
+        if (this.isHeart) {
+          const s = this.size * 0.55;
+          tCtx.beginPath();
+          tCtx.moveTo(0, s);
+          tCtx.bezierCurveTo(-s * 2, -s, -s, -s * 2.5, 0, -s * 0.8);
+          tCtx.bezierCurveTo(s, -s * 2.5, s * 2, -s, 0, s);
+          tCtx.fill();
+        } else {
+          tCtx.beginPath();
+          tCtx.arc(0, 0, this.size * 0.5, 0, Math.PI * 2);
+          tCtx.fill();
+        }
+        tCtx.restore();
+      }
+    }
+
+    function spawnTouchBurst(x, y, count = 14) {
+      for (let i = 0; i < count; i++) {
+        touchParticles.push(new SparkleParticle(x, y));
+      }
+    }
+
+    window.addEventListener('pointerdown', function (e) {
+      spawnTouchBurst(e.clientX, e.clientY, 14);
+    });
+
+    function animateEffects() {
+      pCtx.clearRect(0, 0, petalCanvas.width, petalCanvas.height);
+      petals.forEach(p => { p.update(); p.draw(); });
+
+      tCtx.clearRect(0, 0, touchCanvas.width, touchCanvas.height);
+      touchParticles = touchParticles.filter(p => p.alpha > 0);
+      touchParticles.forEach(p => { p.update(); p.draw(); });
+
+      requestAnimationFrame(animateEffects);
+    }
+
+    resizeCanvases();
+    window.addEventListener('resize', resizeCanvases);
+    for (let i = 0; i < 28; i++) {
+      petals.push(new Petal(true));
+    }
+    animateEffects();
+
+    /* ==========================================================
+       5. ĐẾM NGƯỢC ĐẾN 09H45 NGÀY 13/12/2026
+       ========================================================== */
+    const targetDate = new Date('2026-12-13T09:45:00+07:00').getTime();
+
+    function updateCountdown() {
+      const now = Date.now();
+      const diff = Math.max(0, targetDate - now);
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+      const secs = Math.floor((diff / 1000) % 60);
+
+      document.getElementById('cdDays').textContent = String(days).padStart(2, '0');
+      document.getElementById('cdHours').textContent = String(hours).padStart(2, '0');
+      document.getElementById('cdMins').textContent = String(mins).padStart(2, '0');
+      document.getElementById('cdSecs').textContent = String(secs).padStart(2, '0');
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    /* ==========================================================
+       6. XỬ LÝ MODAL XÁC NHẬN THAM DỰ & LƯU LỊCH
+       ========================================================== */
+    const rsvpModal = document.getElementById('rsvpModal');
+    const openRsvpBtn = document.getElementById('openRsvpBtn');
+    const closeRsvpBtn = document.getElementById('closeRsvpBtn');
+    const doneRsvpBtn = document.getElementById('doneRsvpBtn');
+    const rsvpForm = document.getElementById('rsvpForm');
+    const rsvpFormContainer = document.getElementById('rsvpFormContainer');
+    const rsvpSuccessBox = document.getElementById('rsvpSuccessBox');
+
+    openRsvpBtn.addEventListener('click', () => {
+      rsvpFormContainer.style.display = 'block';
+      rsvpSuccessBox.classList.remove('show');
+      rsvpModal.classList.add('open');
+    });
+
+    function closeModal() {
+      rsvpModal.classList.remove('open');
+    }
+    closeRsvpBtn.addEventListener('click', closeModal);
+    doneRsvpBtn.addEventListener('click', closeModal);
+    rsvpModal.addEventListener('click', (e) => {
+      if (e.target === rsvpModal) closeModal();
+    });
+
+    rsvpForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      rsvpFormContainer.style.display = 'none';
+      rsvpSuccessBox.classList.add('show');
+      spawnTouchBurst(window.innerWidth / 2, window.innerHeight / 2, 30);
+    });
+
+    document.getElementById('saveCalendarBtn').addEventListener('click', () => {
+      const icsContent = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'BEGIN:VEVENT',
+        'DTSTART:20261213T024500Z',
+        'DTEND:20261213T044500Z',
+        'SUMMARY:Lễ Kỷ Yếu - Nguyễn Hoàng Vũ (12A10)',
+        'DESCRIPTION:Trân trọng kính mời bạn đến tham dự Lễ Kỷ yếu của Nguyễn Hoàng Vũ - Lớp 12A10 - Trường THPT Yên Thế.',
+        'LOCATION:Trường THPT Yên Thế',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'Le_Ky_Yeu_Nguyen_Hoang_Vu.ics';
+      link.click();
+    });
+  </script>
+</body>
+</html>
